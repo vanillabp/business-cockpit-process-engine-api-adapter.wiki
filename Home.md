@@ -21,7 +21,7 @@ adds what a user of the Process-Engine-API half has to know:
 1. [How a user task reaches the cockpit](#how-a-user-task-reaches-the-cockpit)<br>
    Why nothing is written into your BPMN, and what has to hand this extension a task.
 1. [What the cockpit shows, and what it cannot](#what-the-cockpit-shows-and-what-it-cannot)<br>
-   The answers this BPMS can give, and the ten it cannot.
+   The answers this BPMS can give, and the ones it cannot.
 
 ## Getting started
 
@@ -98,10 +98,14 @@ task away from the very code which is supposed to work on it.
 The extension therefore offers a bean, `io.vanillabp.cockpit.pea.PeaUserTaskObserver`, with two methods:
 one for a task the engine delivered and one for a task which is gone. **Today nothing calls it
 automatically.** The VanillaBP Process-Engine-API adapter would have to compose the cockpit's handler
-into the subscriptions it already opens, which is entry 1 of this adapter's
-[GAPS.md](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/blob/main/GAPS.md).
+into the subscriptions it already opens, which is entry 1 of `GAPS.md` in
+[this adapter's repository](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter).
 Until it does, your application says at every startup that no user task will appear in the cockpit, and
 an application which observes user tasks itself can inject that bean and call it.
+
+Calling it yourself is a stopgap. Once the adapter offers the seam, the bean and this instruction go,
+and every delivery reaches the cockpit without your application doing anything, so whatever you write to
+call it today is written to be deleted.
 
 Everything after that call is done: the task is turned into the identifiers the cockpit addresses it by,
 the entry is written into your outbox, and while it is dispatched your `@UserTaskDetailsProvider` method
@@ -155,8 +159,8 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 | A `@TaskParam` of a details provider is filled | Only where the same variable is read by a `@WorkflowTask` method of the module, unless the adapter is configured with `fetch-variables: all` |
 | Two Process-Engine-API engines can be migrated between | Not yet: the adapter allows one adapter id of this type |
 
-Each of these has an entry in
-[GAPS.md](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter/blob/main/GAPS.md),
+Each of these has an entry in `GAPS.md` of
+[this adapter's repository](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter),
 with what the API offers today and what would close it. That file is the basis of the conversation with
 the Process-Engine-API team, and it is the honest answer to "why does my cockpit not show this": the
 cockpit asks a question this engine API cannot answer yet.

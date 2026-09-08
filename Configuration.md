@@ -66,8 +66,9 @@ the key which fixes it.
 | `process-engine-api.remembered-user-tasks` | `1000` | How many delivered user tasks one node keeps in memory |
 
 It is read from the global section only, because what it sizes is one memory per node and shared by every
-workflow module; a value per module would promise a division which does not exist. A value which is not a
-positive number ends the boot with a message naming the key.
+workflow module; a value per module would promise a division which does not exist. Writing it below a
+workflow module ends the boot with a message naming the key which works, and so does a value which is not
+a positive number.
 
 Why a node has to remember anything: every other BPMS reads the current state of a task while the report
 is being dispatched, seconds after the event. The Process-Engine-API has no task query and no history, so
