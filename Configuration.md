@@ -3,11 +3,12 @@ Process-Engine-API. There is no version-1 table: the Business Cockpit supported 
 Version 1, and this integration is new with Version 2.
 
 1. [Where the keys live](#where-the-keys-live)<br>
-   The two sections an extension is configured in, and which of them wins.
+   The four sections the cockpit is configured in, and which of them wins.
 1. [Where the reports go](#where-the-reports-go)<br>
    The cockpit server's address, or the Kafka brokers, and the templates.
 1. [What a workflow module tells the cockpit](#what-a-workflow-module-tells-the-cockpit)<br>
-   Where the module answers, how its forms are served and in which languages it reports.
+   Where the module answers, how its forms are served, in which languages it reports, and what a
+   single workflow of it says for itself.
 1. [The one key of this half](#the-one-key-of-this-half)<br>
    How many delivered user tasks a node remembers, and why it has to remember any.
 1. [What the engine adapter is configured with](#what-the-engine-adapter-is-configured-with)<br>
@@ -15,26 +16,50 @@ Version 1, and this integration is new with Version 2.
 
 ## Where the keys live
 
-Every key the Business Cockpit reads lives below the two locations VanillaBP reserves for an extension:
+Every key is the key version 1 of the Business Cockpit read, in the place version 1 read it, so an
+application which comes from one of the other two engines brings its configuration along unchanged:
 
 ```
-vanillabp.extensions.business-cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.extensions.business-cockpit.<key>
+vanillabp.cockpit.<key>
+vanillabp.workflow-modules.<moduleId>.cockpit.<key>
+vanillabp.workflow-modules.<moduleId>.workflows.<process>.cockpit.<key>
+vanillabp.workflow-modules.<moduleId>.workflows.<process>.user-tasks.<task>.cockpit.<key>
 ```
 
-A workflow module's value wins per key, and the module keeps whatever the global section says about the
-rest, so a setting which is the same everywhere is written once at the top.
+The most specific value wins per key: what a user task says beats what its workflow says, and what a
+workflow says beats what its workflow module says. What holds for the whole application, which is the
+transport, the templates and the two switches, is written once at the top and exists nowhere else.
+
+VanillaBP reads nothing below `vanillabp.cockpit`, so the cockpit binds that part of the tree itself on
+both platforms. On Quarkus that binding is also what lets the application start, because a key below
+`vanillabp` which nothing declares ends the startup there: a misspelled key ends the Quarkus build with
+a message naming it and the key it was nearest to, and a key of version 1 which is gone ends it with
+what became of that key. Spring Boot ignores both. A workflow module's own
+defaults file (`<moduleId>.yaml` next to its BPMN files) carries these keys as well, below everything the
+application itself writes.
 
 ## Where the reports go
 
 Exactly one transport is configured. Neither of them, or both, ends the boot with a message naming the
 keys of both.
 
+These keys stand below `vanillabp.cockpit`.
+
 | Key | What it is |
 |---|---|
+| `user-tasks-enabled` | `false` stops user tasks from being reported at all |
+| `workflow-list-enabled` | `false` stops workflows from being reported at all |
 | `rest.base-url` | The address of the cockpit server's BPMS API, and with it the choice of the REST transport |
-| `rest.username` | The user of the basic authentication the server expects, where it expects one |
-| `rest.password` | The password belonging to it |
+| `rest.authentication.basic` | `true` sends a basic authentication with every report |
+| `rest.authentication.username`, `rest.authentication.password` | The user it is sent with |
+| `rest.authentication.oauth.base-url` | Where tokens are issued, and with it the choice of the client-credentials flow |
+| `rest.authentication.oauth.client-id`, `rest.authentication.oauth.client-secret` | The client the token is asked for |
+| `rest.authentication.oauth.basic` | `true` sends the client in an `Authorization` header rather than in the token request |
+| `rest.connect-timeout`, `rest.read-timeout` | How long connecting and answering may take, as a number of milliseconds or written with a unit (`1500ms`, `PT20S`); 1.5 and 10 seconds by default |
+| `rest.proxy.host`, `rest.proxy.port` | The HTTP proxy the cockpit server is reached through |
+| `rest.proxy.username`, `rest.proxy.password` | The user that proxy expects, where it expects one |
+| `rest.verify-ssl` | `false` switches the certificate check off altogether |
+| `rest.ssl-truststore-filename`, `rest.ssl-truststore-password` | The PKCS12 file the server's certificate is checked against |
 | `kafka.bootstrap-servers` | The brokers, and with them the choice of the Kafka transport |
 | `kafka.topics.user-task` | The topic user-task reports go to |
 | `kafka.topics.workflow` | The topic workflow reports go to |
@@ -42,22 +67,55 @@ keys of both.
 | `kafka.properties.<name>` | Any further producer setting, handed to the client unchanged |
 | `template-loader-path` | The directory the title templates are loaded from |
 
+The client-credentials flow configures its own connection: `connect-timeout`, `read-timeout`,
+`verify-ssl`, `ssl-truststore-filename`, `ssl-truststore-password` and `proxy.*` below
+`rest.authentication.oauth` describe the way to the authorization server and inherit nothing from
+`rest.*`.
+
+There is no key switching a request log on: the REST client logs through SLF4J, so set the logger
+`io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` to see what is sent.
+
 ## What a workflow module tells the cockpit
 
-These are usually written per workflow module, because that is what they are about.
+These stand below `vanillabp.workflow-modules.<moduleId>.cockpit`, because that is what they are about.
 
 | Key | What it is |
 |---|---|
 | `workflow-module-uri` | Where the module answers the cockpit's provider APIs |
 | `ui-uri-type` | `EXTERNAL` or `WEBPACK_MF_REACT` |
 | `ui-uri-path` | Where the module's forms are served from |
-| `i18n-languages` | The languages titles are reported in, comma separated |
+| `i18n-languages` | The languages titles are reported in, written as a list |
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
-| `group-hierarchy.<group>` | Which groups a group stands for, comma separated |
+| `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
 | `template-path` | The segment this module contributes to the template lookup path |
 
 A gap is reported at startup, and every gap of the application is reported in one boot, each line naming
-the key which fixes it.
+the key which fixes it. A workflow module which writes none of these keys reports nothing to the cockpit,
+and the log says so while the application starts.
+
+Three of these mean something for a single workflow as well, and one of them for a single user task.
+Both levels have a `cockpit` section of their own:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    taxi-ride:
+      cockpit:
+        i18n-languages:
+          - en
+          - de
+      workflows:
+        TaxiRide:
+          cockpit:
+            i18n-languages:
+              - fr
+            bpmn-description-language: fr
+            template-path: rides
+          user-tasks:
+            approve:
+              cockpit:
+                template-path: approval
+```
 
 ## The one key of this half
 
@@ -65,10 +123,11 @@ the key which fixes it.
 |---|---|---|
 | `process-engine-api.remembered-user-tasks` | `1000` | How many delivered user tasks one node keeps in memory |
 
-It is read from the global section only, because what it sizes is one memory per node and shared by every
-workflow module; a value per module would promise a division which does not exist. Writing it below a
-workflow module ends the boot with a message naming the key which works, and so does a value which is not
-a positive number.
+It stands below `vanillabp.cockpit` and nowhere else, because what it sizes is one memory per node and
+shared by every workflow module; a value per module would promise a division which does not exist. There
+is no such key below a workflow module, so one written there ends the boot on Quarkus and is ignored on
+Spring Boot, like every other key nothing declares. A value which is not a positive number ends the boot
+on either platform, naming the key.
 
 Why a node has to remember anything: every other BPMS reads the current state of a task while the report
 is being dispatched, seconds after the event. The Process-Engine-API has no task query and no history, so
