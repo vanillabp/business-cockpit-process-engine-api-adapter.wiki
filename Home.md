@@ -138,7 +138,8 @@ A user task the extension is given appears in the cockpit with what the engine s
 assignee, the candidate users and groups, the due and follow-up dates, the variables the subscription
 asked for - plus the name the modeller gave the task and the process, plus whatever your details provider
 returns. When the engine delivers the task again because something about it changed, the cockpit is told
-it changed. When the task is gone, the cockpit is told it was completed.
+it changed. When the task is gone, the cockpit is told it was completed, or cancelled where the engine says
+the task was withdrawn.
 
 What it cannot do follows from what the Process-Engine-API is: a delivery API, not a query API.
 
@@ -146,8 +147,9 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 |---|---|
 | A business case appears when it starts | It appears with the first user task delivered for it; a workflow without user tasks never appears |
 | A finished case leaves the cockpit's list of open cases | It does not: nothing reports the end of a workflow |
-| A withdrawn task is distinguishable from a finished one | It is not: the API reports that a task is gone, not why |
+| A withdrawn task is distinguishable from a finished one | Only where the engine names a reason, and no reason reaches the extension today; a task which is gone is reported as completed |
 | A restart does not lose anything | A user task delivered before the restart is reported without its details, and the log says so |
+| A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
 | `aggregateChanged` updates every case of the aggregate | It updates the cases whose user tasks this node was given; where it knows none, the log says so once per case |
 | `getUserTask` reads a task from the engine | It reads what the delivery said, and answers nothing once the task is gone |
 | A `@TaskParam` of a details provider is filled | Only where the same variable is read by a `@WorkflowTask` method of the module, unless the adapter is configured with `fetch-variables: all` |
