@@ -94,42 +94,36 @@ subscriber - the engine picks the first subscription matching a task and remembe
 for that task - so this extension must not subscribe next to the workflow application: it would take the
 task away from the very code which is supposed to work on it.
 
-The extension therefore offers a bean, `io.vanillabp.cockpit.pea.PeaUserTaskObserver`, with two methods:
-one for a task the engine delivered and one for a task which is gone. **Today nothing calls it
-automatically.** The VanillaBP Process-Engine-API adapter would have to compose the cockpit's handler
-into the subscriptions it already opens, which is entry 1 of `GAPS.md` in
-[this adapter's repository](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter).
-Until it does, your application says at every startup that no user task will appear in the cockpit, and
-an application which observes user tasks itself can inject that bean and call it.
+The seat is therefore inside the adapter's own subscription. The VanillaBP Process-Engine-API adapter
+calls `io.vanillabp.pea.observation.PeaUserTaskObserver` for every task it is handed and every task the
+engine withdraws, and this extension contributes a bean of that type. **Your application does nothing
+for this.** Add the artifact, configure the cockpit for your workflow module, and the user tasks appear.
 
-Calling it yourself is a stopgap. Once the adapter offers the seam, the bean and this instruction go,
-and every delivery reaches the cockpit without your application doing anything, so whatever you write to
-call it today is written to be deleted.
+Every delivery is passed on, including one no `@WorkflowTask` method of yours claims - a task list shows
+a user task whether or not your code reacts to it - and an observer which fails costs neither the task
+nor the workflow.
 
-Everything after that call is done: the task is turned into the identifiers the cockpit addresses it by,
-the entry is written into your outbox, and while it is dispatched your `@UserTaskDetailsProvider` method
-runs on the workflow aggregate and decides what the cockpit shows.
+What happens then: the task is turned into the identifiers the cockpit addresses it by, the entry is
+written into your outbox, and while it is dispatched your `@UserTaskDetailsProvider` method runs on the
+workflow aggregate and decides what the cockpit shows.
 
 ```mermaid
 sequenceDiagram
     participant E as Process-Engine-API
     participant S as The adapter's subscription
-    participant X as PeaUserTaskObserver
+    participant X as The cockpit's observer
     participant O as Outbox
     participant D as Outbox dispatcher
     participant A as Your details provider
     participant C as Cockpit server
     E->>S: user task delivered, with its payload
-    S-->>X: today: nothing (GAPS.md, entry 1)
+    S->>X: userTaskDelivered
     X->>O: one entry, in a transaction of its own
     D->>X: what did the delivery say?
     D->>A: enrich it
     A-->>D: details, aggregate saved
     D->>C: report
 ```
-
-The dashed arrow is the one which is missing. Everything else runs, and the tests of this repository
-drive the observer the way the adapter would.
 
 What the dispatch reads is what arrived with the delivery, kept in memory on the node which got it. Every
 other BPMS is asked again at that moment; this one cannot be asked at all, which is why a node which
@@ -150,7 +144,7 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 |---|---|
 | A business case appears when it starts | It appears with the first user task delivered for it; a workflow without user tasks never appears |
 | A finished case leaves the cockpit's list of open cases | It does not: nothing reports the end of a workflow |
-| A withdrawn task is distinguishable from a finished one | Only where the engine names a reason, and no reason reaches the extension today; a task which is gone is reported as completed |
+| A withdrawn task is distinguishable from a finished one | Only where the engine names a reason, and what "finished" means is the engine's own reading: the reference engine adapter says `delete` for a task somebody completed in a task list |
 | A restart does not lose anything | A user task delivered before the restart is reported without its details, and the log says so |
 | A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
 | `aggregateChanged` updates every case of the aggregate | It updates the cases whose user tasks this node was given; where it knows none, the log says so once per case |
