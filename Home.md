@@ -89,12 +89,12 @@ neither, and it needs neither: a workflow application learns about a user task b
 one, and the task arrives with the payload the subscription asked for. So there is no listener type to
 look for in a diagram, and a model your author wrote is deployed the way it was written.
 
-What the API does not have is a second seat at that subscription. A delivered task goes to exactly one
+What the API does not have is a second seam at that subscription. A delivered task goes to exactly one
 subscriber - the engine picks the first subscription matching a task and remembers it as the one active
 for that task - so this extension must not subscribe next to the workflow application: it would take the
 task away from the very code which is supposed to work on it.
 
-The seat is therefore inside the adapter's own subscription. The VanillaBP Process-Engine-API adapter
+The seam is therefore inside the adapter's own subscription. The VanillaBP Process-Engine-API adapter
 calls `io.vanillabp.pea.observation.PeaUserTaskObserver` for every task it is handed and every task the
 engine withdraws, and this extension contributes a bean of that type. **Your application does nothing
 for this.** Add the artifact, configure the cockpit for your workflow module, and the user tasks appear.
