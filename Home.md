@@ -2,10 +2,11 @@
 
 This adapter is what lets the [VanillaBP Business Cockpit](https://github.com/vanillabp/business-cockpit)
 show the user tasks and the business cases of an application whose workflows run through the
-BPMS-agnostic [Process-Engine-API](https://github.com/bpm-crafters/process-engine-api). It is an
-extension of [VanillaBP](https://www.vanillabp.io) Version 2, not a BPMS adapter: the engine belongs to
-the [VanillaBP Process-Engine-API adapter](https://github.com/vanillabp/process-engine-api-adapter), and
-what this artifact adds is a pair of ears. It listens to what the engine delivers, asks your application
+BPMS-agnostic [Process-Engine-API](https://github.com/bpm-crafters/process-engine-api). It is a cockpit
+adapter, not a BPMS adapter: the engine belongs to the
+[VanillaBP Process-Engine-API adapter](https://github.com/vanillabp/process-engine-api-adapter), and
+what this artifact adds is a pair of ears. It runs inside an application on
+[VanillaBP](https://www.vanillabp.io) Version 2. It listens to what the engine delivers, asks your application
 what a task or a case is about, and hands the result to the cockpit server.
 
 Everything which is the same whichever engine you run on belongs to the cockpit itself: the transports to
@@ -24,7 +25,7 @@ adds what a user of the Process-Engine-API half has to know:
 1. [Configuration](Configuration)<br>
    Every key the cockpit reads, and the one this half adds.
 1. [How a user task reaches the cockpit](#how-a-user-task-reaches-the-cockpit)<br>
-   Why nothing is written into your BPMN, and what has to hand this extension a task.
+   Why nothing is written into your BPMN, and what has to hand this adapter a task.
 1. [What the cockpit shows, and what it cannot](#what-the-cockpit-shows-and-what-it-cannot)<br>
    The answers this BPMS can give, and the ones it cannot.
 
@@ -36,7 +37,7 @@ nothing is lost when the cockpit server is down.
 
 ### Spring Boot
 
-One dependency; it pulls in the platform-neutral half of the cockpit extension:
+One dependency; it pulls in the platform-neutral half of the cockpit adapter:
 
 ```xml
 <dependency>
@@ -88,7 +89,7 @@ module which configures some of them is told at startup which one is still missi
 
 ## How a user task reaches the cockpit
 
-Nothing of this extension appears in your BPMN files. On Camunda 7 the cockpit installs task listeners in
+Nothing of this adapter appears in your BPMN files. On Camunda 7 the cockpit installs task listeners in
 the engine and on Camunda 8 it relies on the engine's own task listener jobs; the Process-Engine-API has
 neither, and it needs neither: a workflow application learns about a user task because it subscribed for
 one, and the task arrives with the payload the subscription asked for. So there is no listener type to
@@ -96,12 +97,12 @@ look for in a diagram, and a model your author wrote is deployed the way it was 
 
 What the API does not have is a second seam at that subscription. A delivered task goes to exactly one
 subscriber - the engine picks the first subscription matching a task and remembers it as the one active
-for that task - so this extension must not subscribe next to the workflow application: it would take the
+for that task - so this adapter must not subscribe next to the workflow application: it would take the
 task away from the very code which is supposed to work on it.
 
 The seam is therefore inside the adapter's own subscription. The VanillaBP Process-Engine-API adapter
 calls `io.vanillabp.pea.observation.PeaUserTaskObserver` for every task it is handed and every task the
-engine withdraws, and this extension contributes a bean of that type. **Your application does nothing
+engine withdraws, and this adapter contributes a bean of that type. **Your application does nothing
 for this.** Add the artifact, configure the cockpit for your workflow module, and the user tasks appear.
 
 Every delivery is passed on, including one no `@WorkflowTask` method of yours claims - a task list shows
@@ -136,7 +137,7 @@ restarts in between reports the task without its details and says so in the log.
 
 ## What the cockpit shows, and what it cannot
 
-A user task the extension is given appears in the cockpit with what the engine said about it - the
+A user task the adapter is given appears in the cockpit with what the engine said about it - the
 assignee, the candidate users and groups, the due and follow-up dates, the variables the subscription
 asked for - plus the name the modeller gave the task and the process, plus whatever your details provider
 returns. When the engine delivers the task again because something about it changed, the cockpit is told
