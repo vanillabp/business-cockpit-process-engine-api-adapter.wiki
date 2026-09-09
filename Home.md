@@ -10,8 +10,13 @@ what a task or a case is about, and hands the result to the cockpit server.
 
 Everything which is the same whichever engine you run on belongs to the cockpit itself: the transports to
 the cockpit server, the `@UserTaskDetailsProvider` and `@WorkflowDetailsProvider` methods, the templates
-the titles are rendered from. All of it is documented in the
-[Business Cockpit wiki](https://github.com/vanillabp/business-cockpit/wiki). Read that first. This wiki
+the titles are rendered from. It is documented in the
+[Business Cockpit wiki](https://github.com/vanillabp/business-cockpit/wiki): the two transports under
+[Connecting a workflow module](https://github.com/vanillabp/business-cockpit/wiki/Connecting-a-workflow-module),
+the two provider methods under
+[Reporting workflows and user tasks](https://github.com/vanillabp/business-cockpit/wiki/Reporting-workflows-and-user-tasks),
+and the templates under
+[Templates](https://github.com/vanillabp/business-cockpit/wiki/Templates). Read those first. This wiki
 adds what a user of the Process-Engine-API half has to know:
 
 1. [Getting started](#getting-started)<br>
