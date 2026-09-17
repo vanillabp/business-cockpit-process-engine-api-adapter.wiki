@@ -130,10 +130,12 @@ is no such key below a workflow module. One written there ends the boot on Quark
 Spring Boot, like every other key nothing declares. A value which is not a positive number ends the
 boot on either platform, naming the key.
 
-Why a node has to remember anything: every other BPMS reads the current state of a task while the
-report is dispatched, seconds after the event. The Process-Engine-API has no task query and no
-history, so what arrived with the delivery is all there is, and it is kept until the task is gone. A
-node which restarts in between reports the task without its details.
+Why a node has to remember anything: every other BPMS can read the state of a task from its engine
+whenever it is asked. The Process-Engine-API has no task query and no history, so what arrived with
+the delivery is all there is, and it is kept until the task is gone. The report of a delivery is
+built right away, so no report waits on this memory. The questions which come later do: how a task
+ended, which tasks of a case are open, and what `getUserTask` shows. A node which starts fresh
+answers none of them.
 
 ## What the engine adapter is configured with
 

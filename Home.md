@@ -104,31 +104,35 @@ Every delivery is passed on, including one no `@WorkflowTask` method of yours cl
 a user task whether or not your code reacts to it - and an observer which fails costs neither the task
 nor the workflow.
 
-What happens then: the task is turned into the identifiers the cockpit addresses it by, the entry is
-written into your outbox, and while it is dispatched your `@UserTaskDetailsProvider` method runs on the
-workflow aggregate and decides what the cockpit shows.
+What happens then: the task is turned into the identifiers the cockpit addresses it by, your
+`@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
+the finished report goes into one outbox entry. The dispatcher later sends what that entry holds.
 
 ```mermaid
 sequenceDiagram
     participant E as Process-Engine-API
     participant S as The adapter's subscription
     participant X as The cockpit's observer
+    participant A as Your details provider
     participant O as Outbox
     participant D as Outbox dispatcher
-    participant A as Your details provider
     participant C as Cockpit server
     E->>S: user task delivered, with its payload
     S->>X: userTaskDelivered
-    X->>O: one entry, in a transaction of its own
-    D->>X: what did the delivery say?
-    D->>A: enrich it
-    A-->>D: details, aggregate saved
-    D->>C: report
+    X->>A: enrich it
+    A-->>X: details, aggregate saved
+    X->>O: one entry carrying the report, in a transaction of its own
+    D->>C: what the entry holds
 ```
 
-What the dispatch reads is what arrived with the delivery, kept in memory on the node which got it. Every
-other BPMS is asked again at that moment; this one cannot be asked at all, which is why a node which
-restarts in between reports the task without its details and says so in the log.
+So the report says what the task looked like when the engine handed it over, and a restart before the
+entry is sent takes nothing from it. What arrived with the delivery is kept in memory on the node which
+got it, and it is read right there. Every other BPMS can be asked again later; this one cannot be asked
+at all, which is why a node which starts fresh can say nothing about a task it did not see delivered.
+
+Your details provider runs on the engine's delivery thread. An error in it costs the report, and the
+adapter writes the error to the log; the task still reaches your application, because nothing an
+observer does can refuse a delivery.
 
 ## What the cockpit shows, and what it cannot
 
@@ -146,7 +150,7 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 | A business case appears when it starts | It appears with the first user task delivered for it; a workflow without user tasks never appears |
 | A finished case leaves the cockpit's list of open cases | It does not: nothing reports the end of a workflow |
 | A withdrawn task is distinguishable from a finished one | Only where the engine names a reason, and what "finished" means is the engine's own reading: the reference engine adapter says `delete` for a task somebody completed in a task list |
-| A restart does not lose anything | A user task delivered before the restart is reported without its details, and the log says so |
+| A restart does not lose anything | Reports written before the restart are complete; after it, the node can say nothing about those tasks, so their end is never reported and `getUserTask` answers nothing |
 | A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
 | `aggregateChanged` updates every case of the aggregate | It updates the cases whose user tasks this node was given; where it knows none, the log says so once per case |
 | `getUserTask` reads a task from the engine | It reads what the delivery said, and answers nothing once the task is gone |
