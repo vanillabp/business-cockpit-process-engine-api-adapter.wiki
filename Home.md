@@ -100,9 +100,8 @@ calls `io.vanillabp.pea.observation.PeaUserTaskObserver` for every task it is ha
 engine withdraws, and this adapter contributes a bean of that type. **Your application does nothing
 for this.** Add the artifact, configure the cockpit for your workflow module, and the user tasks appear.
 
-Every delivery is passed on, including one no `@WorkflowTask` method of yours claims - a task list shows
-a user task whether or not your code reacts to it - and an observer which fails costs neither the task
-nor the workflow.
+Every delivery is passed on, including one no `@WorkflowTask` method of yours claims: a task list shows
+a user task whether or not your code reacts to it.
 
 What happens then: the task is turned into the identifiers the cockpit addresses it by, your
 `@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
@@ -130,9 +129,19 @@ entry is sent takes nothing from it. What arrived with the delivery is kept in m
 got it, and it is read right there. Every other BPMS can be asked again later; this one cannot be asked
 at all, which is why a node which starts fresh can say nothing about a task it did not see delivered.
 
-Your details provider runs on the engine's delivery thread. An error in it costs the report, and the
-adapter writes the error to the log; the task still reaches your application, because nothing an
-observer does can refuse a delivery.
+Your details provider runs on the engine's delivery thread, and an error in it is not passed over. The
+adapter writes the error to its log and reports the delivery to the engine as failed. Your application
+still hears about the task: the adapter calls your `@WorkflowTask` method before it lets the failure out,
+and VanillaBP knows a repeated delivery by its task id, so that method runs once per task.
+
+What the engine does with a failed delivery is the engine's business, and the Process-Engine-API says
+nothing about it. The reference implementation for an embedded Camunda 7 leaves the user task where it
+is, raises no incident, and offers the task to the adapter again on its next pull. So the report arrives
+as soon as the provider works, and until then the error keeps coming back into your log.
+
+The end of a task is the one case with no second chance. A termination which fails is reported once and
+not offered again, so a provider which breaks there costs the report of the end and the cockpit keeps
+showing the task as open. Write a details provider so that it survives being called twice for one task.
 
 ## What the cockpit shows, and what it cannot
 
@@ -150,6 +159,7 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 | A business case appears when it starts | It appears with the first user task delivered for it; a workflow without user tasks never appears |
 | A finished case leaves the cockpit's list of open cases | It does not: nothing reports the end of a workflow |
 | A withdrawn task is distinguishable from a finished one | Only where the engine names a reason, and what "finished" means is the engine's own reading: the reference engine adapter says `delete` for a task somebody completed in a task list |
+| A broken details provider is noticed | The delivery fails, the adapter logs the error, and the engine offers the task again until the provider works; at the end of a task the failure is reported once and that report is gone |
 | A restart does not lose anything | Reports written before the restart are complete; after it, the node can say nothing about those tasks, so their end is never reported and `getUserTask` answers nothing |
 | A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
 | `aggregateChanged` updates every case of the aggregate | It updates the cases whose user tasks this node was given; where it knows none, the log says so once per case |
