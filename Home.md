@@ -152,6 +152,45 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 | `getUserTask` reads a task from the engine | It reads what the delivery said, and answers nothing once the task is gone |
 | A `@TaskParam` of a details provider is filled | Only where the same variable is read by a `@WorkflowTask` method of the module, unless the adapter is configured with `fetch-variables: all` |
 | Two Process-Engine-API engines can be migrated between | Not yet: the adapter allows one adapter id of this type |
+| A details provider named for a version runs for that version | Only where the engine fills a version tag and your method names that tag; every other version specification matches nothing, and nothing says so |
+
+### Which version this engine reports, and what a details provider may do with it
+
+A `@UserTaskDetailsProvider` or a `@WorkflowDetailsProvider` method may name the versions of the BPMN
+process it serves, and VanillaBP then runs it only for the workflows on those versions. What a version
+is depends on the BPMS, and on this one there is very little of it.
+
+The Process-Engine-API has no repository. There are no process definitions to count and no version
+numbers. The only version which reaches the cockpit is the `processDefinitionVersionTag` an engine
+writes into the meta map of a delivered task, and an engine writes it where it keeps one. So a user task
+carries the tag of its own process, or it carries nothing, and the business case it appears with carries
+the same.
+
+That leaves one way of writing a version which works here, the tag itself:
+
+```java
+@UserTaskDetailsProvider(taskDefinition = "pay-the-fare", version = "ride-2026-09")
+public UserTaskDetails pay(
+    final TaxiRide ride,
+    final PrefilledUserTaskDetails prefilled) { ... }
+```
+
+The tag is compared as text, so the method runs for the deliveries whose tag reads exactly like that.
+
+Every other way of writing a version matches nothing here. `version = "3"`, `version = "1-3"` and
+`version = ">2"` need a version number, and this BPMS reports none. `version = "v1.0..v2.0"` needs to
+know where the two tags stand in the deployment order, and that needs the list of deployed versions,
+which no adapter of this BPMS can ask for.
+
+**A method which matches nothing is skipped, not reported.** Having no matching provider is a normal
+answer for the cockpit, which then sends the details it had prefilled. The task still appears, with the
+names out of your BPMN and with what the engine said about it, and without whatever your method would
+have added. Nothing in your log says so. The only sign is a cockpit which shows less than you wrote.
+
+So cut your providers by version only where the engine fills a version tag and your method names that
+same tag. Everywhere else keep one method without a version, which serves every workflow. The same
+application may also run on Camunda 7 or Camunda 8, where a version is a counted version and every range
+works, so a method written for those two is right there and dead here.
 
 Each of these has an entry in `GAPS.md` of
 [this adapter's repository](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter),
