@@ -185,7 +185,10 @@ which no adapter of this BPMS can ask for.
 **A method which matches nothing is skipped, not reported.** Having no matching provider is a normal
 answer for the cockpit, which then sends the details it had prefilled. The task still appears, with the
 names out of your BPMN and with what the engine said about it, and without whatever your method would
-have added. Nothing in your log says so. The only sign is a cockpit which shows less than you wrote.
+have added. Your log is little help. A delivery which carries no version at all passes without a word, and
+the line VanillaBP writes at startup about a version tag no BPMS knows says the method serves no workflow,
+which is the one case where it does run. So the sign to watch for is a cockpit which shows less than you
+wrote.
 
 So cut your providers by version only where the engine fills a version tag and your method names that
 same tag. Everywhere else keep one method without a version, which serves every workflow. The same
