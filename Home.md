@@ -139,9 +139,23 @@ nothing about it. The reference implementation for an embedded Camunda 7 leaves 
 is, raises no incident, and offers the task to the adapter again on its next pull. So the report arrives
 as soon as the provider works, and until then the error keeps coming back into your log.
 
-The end of a task is the one case with no second chance. A termination which fails is reported once and
-not offered again, so a provider which breaks there costs the report of the end and the cockpit keeps
-showing the task as open. Write a details provider so that it survives being called twice for one task.
+The end of a task is two ends, and they cost a broken provider different things. A completion is a task
+the engine finished because your application asked it to with `ProcessService#completeUserTask`. What
+that meant for the business may still be a rejection which a BPMN error event picks up. A cancelation is
+the engine taking the task away without finishing it, say through a boundary event, and the task becomes
+pointless.
+
+A completion is asked for after your transaction committed, by a worker of VanillaBP's outbox, so your
+call returns before the provider runs and a failure never reaches your code. The outbox brings the entry
+back. An embedded engine takes part in the transaction that worker opens, so the completion rolls back
+with the failed report and the next attempt reports the end once the provider works. An engine which
+keeps the completion answers the next attempt with "this task is gone", VanillaBP writes one warning and
+drops the entry, and the report of that end is lost.
+
+A cancelation is reported once. The engine has forgotten the task by the time your provider runs, so a
+failure there costs the report for good and the cockpit keeps showing the task as open. Write a details
+provider so that it survives being called twice for one task, and so that it does not need a second try
+to work.
 
 ## What the cockpit shows, and what it cannot
 
@@ -150,7 +164,7 @@ assignee, the candidate users and groups, the due and follow-up dates, the varia
 asked for - plus the name the modeller gave the task and the process, plus whatever your details provider
 returns. When the engine delivers the task again because something about it changed, the cockpit is told
 it changed. When the task is gone, the cockpit is told it was completed, or cancelled where the engine says
-the task was withdrawn.
+the task was taken away.
 
 What it cannot do follows from what the Process-Engine-API is: a delivery API, not a query API.
 
@@ -158,8 +172,8 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 |---|---|
 | A business case appears when it starts | It appears with the first user task delivered for it; a workflow without user tasks never appears |
 | A finished case leaves the cockpit's list of open cases | It does not: nothing reports the end of a workflow |
-| A withdrawn task is distinguishable from a finished one | Only where the engine names a reason, and what "finished" means is the engine's own reading: the reference engine adapter says `delete` for a task somebody completed in a task list |
-| A broken details provider is noticed | The delivery fails, the adapter logs the error, and the engine offers the task again until the provider works; at the end of a task the failure is reported once and that report is gone |
+| A cancelation is distinguishable from a completion | Only where the engine names a reason, and the reason names the API which noticed the end: the reference engine adapter says `delete` for a task somebody completed in a task list, so the cockpit shows that task as cancelled |
+| A broken details provider is noticed | The delivery fails, the adapter logs the error, and the engine offers the task again until the provider works; a completion comes back with its outbox entry, and a cancelation is reported once, so that report is gone |
 | A restart does not lose anything | Reports written before the restart are complete; after it, the node can say nothing about those tasks, so their end is never reported and `getUserTask` answers nothing |
 | A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
 | `aggregateChanged` updates every case of the aggregate | It updates the cases whose user tasks this node was given; where it knows none, the log says so once per case |
