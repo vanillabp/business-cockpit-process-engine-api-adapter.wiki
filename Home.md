@@ -77,7 +77,13 @@ vanillabp:
         i18n-languages:
           - en
         bpmn-description-language: en
+        initiator-source: by-application
 ```
+
+`initiator-source` has no default, and a reporting module without it does not start. Write
+`by-application` where your details providers set the initiator themselves, which is the usual case,
+and `system` where this module knows no action a user causes. Nobody can work out later who caused a
+case, so a case which ran without an initiator stays without one.
 
 A workflow module which configures none of these keys is left out of everything the cockpit does, and a
 module which configures some of them is told at startup which one is still missing.
