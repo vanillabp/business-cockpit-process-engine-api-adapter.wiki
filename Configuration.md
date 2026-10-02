@@ -89,12 +89,13 @@ about.
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
 | `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
 | `template-path` | The segment this module contributes to the template lookup path |
+| `initiator-source` | Who answers the initiator of this module's reports: `by-application` where a details provider of yours sets it, `system` where the module knows no action a user causes. The key has no default, and a module which reports to the cockpit and answers neither here nor at `vanillabp.cockpit.initiator-source` does not start |
 
 A gap is reported at startup, and every gap of the application is reported in one boot. Each line
 names the key which fixes it. A workflow module which writes none of these keys reports nothing to
 the cockpit, and the log says so while the application starts.
 
-Three of these mean something for a single workflow as well, and one of them for a single user task.
+Four of these mean something for a single workflow as well, and one of them for a single user task.
 Both levels have a `cockpit` section of their own:
 
 ```yaml
@@ -112,6 +113,7 @@ vanillabp:
               - fr
             bpmn-description-language: fr
             template-path: rides
+            initiator-source: by-application
           user-tasks:
             approve:
               cockpit:
