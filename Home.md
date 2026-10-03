@@ -182,7 +182,7 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 | A broken details provider is noticed | The delivery fails, the adapter logs the error, and the engine offers the task again until the provider works; a completion comes back with its outbox entry, and a cancelation is reported once, so that report is gone |
 | A restart does not lose anything | Reports written before the restart are complete; after it, the node can say nothing about those tasks, so their end is never reported and `getUserTask` answers nothing |
 | A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
-| `aggregateChanged` updates every case of the aggregate | It updates a case while one of its user tasks is open, and a case whose workflow VanillaBP started, also between two user tasks; where it knows neither, the log says so once per case |
+| `aggregateChanged` updates every case of the aggregate | It updates a case while one of its user tasks is open, and a case whose workflow VanillaBP started, also between two user tasks, as long as this node still holds a delivery of that workflow; otherwise the log says why, once per case |
 | `getUserTask` reads a task from the engine | It reads what the delivery said, and answers nothing once the task is gone |
 | A `@TaskParam` of a details provider is filled | Only where the same variable is read by a `@WorkflowTask` method of the module, unless the adapter is configured with `fetch-variables: all` |
 | Two Process-Engine-API engines can be migrated between | Not yet: the adapter allows one adapter id of this type |
