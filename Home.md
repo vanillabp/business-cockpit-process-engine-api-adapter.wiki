@@ -182,11 +182,11 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 | A broken details provider is noticed | The delivery fails, the adapter logs the error, and the engine offers the task again until the provider works; a completion comes back with its outbox entry, and a cancelation is reported once, so that report is gone |
 | A restart does not lose anything | Reports written before the restart are complete; after it, the node can say nothing about those tasks, so their end is never reported and `getUserTask` answers nothing |
 | A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
-| `aggregateChanged` updates every case of the aggregate | It updates a case while one of its user tasks is open, and a case whose workflow VanillaBP started, also between two user tasks, as long as this node still holds a delivery of that workflow; otherwise the log says why, once per case |
+| `aggregateChanged` updates every case of the aggregate | It updates a case while one of its user tasks is open, and a case whose workflow VanillaBP started, also between two user tasks, as long as VanillaBP wrote down the version of that workflow or this node still holds a delivery of it; otherwise the log says why, once per case |
 | `getUserTask` reads a task from the engine | It reads what the delivery said, and answers nothing once the task is gone |
 | A `@TaskParam` of a details provider is filled | Only where the same variable is read by a `@WorkflowTask` method of the module, unless the adapter is configured with `fetch-variables: all` |
 | Two Process-Engine-API engines can be migrated between | Not yet: the adapter allows one adapter id of this type |
-| A business case shows the same version as its user tasks | While this node still holds a delivery of that case; once it has forgotten them all, the case shows what this release of your application deployed instead of the engine's version tag |
+| A business case shows the same version as its user tasks | While this node still holds a delivery of that case, or VanillaBP wrote down the version of its workflow; otherwise the case shows what this release of your application deployed instead of the engine's version tag |
 | A details provider named for a version runs for that version | Only where the engine fills a version tag and your method names that tag; every other version specification matches nothing, and nothing says so |
 
 ### Which version this engine reports, and what a details provider may do with it
