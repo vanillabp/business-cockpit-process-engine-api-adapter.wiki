@@ -106,8 +106,8 @@ calls `io.vanillabp.pea.observation.PeaUserTaskObserver` for every task it is ha
 engine withdraws, and this adapter contributes a bean of that type. **Your application does nothing
 for this.** Add the artifact, configure the cockpit for your workflow module, and the user tasks appear.
 
-Every delivery is passed on, including one no `@WorkflowTask` method of yours claims: a task list shows
-a user task whether or not your code reacts to it.
+Every delivery of a process you claim is passed on, including one no `@WorkflowTask` method of yours
+claims: a task list shows a user task whether or not your code reacts to it.
 
 Such a task needs one line in your configuration, though. VanillaBP ends the start when a user task of
 a process you claim has no `@WorkflowTask` method, unless you say that something else works on it. A
@@ -129,6 +129,26 @@ The message which ends the start names the line for every task it is missing for
 this key may be written are listed under
 [A task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)
 in the VanillaBP wiki.
+
+Only a BPMN process which one of your `@WorkflowService` classes claims is reported. That is the process
+named in `bpmnProcess`, and every process named in `secondaryBpmnProcesses`, such as one a call activity
+starts. A BPMN file may carry a further process which none of your classes claims. VanillaBP ends the
+start for it unless you mark the whole process as served by somebody else:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    my-module:
+      workflows:
+        NightlyReview:
+          implemented-externally: true
+```
+
+Such a process is deployed with its file and left alone. The VanillaBP adapter does not subscribe for
+its tasks, and the cockpit reports none of them. The same holds for a process somebody else deployed to
+the same engine. A subscription matches a task by its form reference, so a task of such a process can
+still be handed to your application where it shows the same form as one of your tasks. The cockpit
+passes it over as well.
 
 What happens to a delivery: the task is turned into the identifiers the cockpit addresses it by, your
 `@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
