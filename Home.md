@@ -109,7 +109,28 @@ for this.** Add the artifact, configure the cockpit for your workflow module, an
 Every delivery is passed on, including one no `@WorkflowTask` method of yours claims: a task list shows
 a user task whether or not your code reacts to it.
 
-What happens then: the task is turned into the identifiers the cockpit addresses it by, your
+Such a task needs one line in your configuration, though. VanillaBP ends the start when a user task of
+a process you claim has no `@WorkflowTask` method, unless you say that something else works on it. A
+`@UserTaskDetailsProvider` method does not count here. It only says what the cockpit shows. So mark
+each task which only a task list works on, by its BPMN element id:
+
+```yaml
+vanillabp:
+  workflow-modules:
+    my-module:
+      workflows:
+        MyProcess:
+          tasks:
+            ReviewTheClaim:
+              implemented-externally: true
+```
+
+The message which ends the start names the line for every task it is missing for. The other places
+this key may be written are listed under
+[A task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)
+in the VanillaBP wiki.
+
+What happens to a delivery: the task is turned into the identifiers the cockpit addresses it by, your
 `@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
 the finished report goes into one outbox entry. The dispatcher later sends what that entry holds.
 
