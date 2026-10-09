@@ -142,14 +142,13 @@ answers none of them.
 
 ## What the engine adapter is configured with
 
-Two keys of the
+One key of the
 [VanillaBP Process-Engine-API adapter](https://github.com/vanillabp/process-engine-api-adapter/wiki)
-change what the cockpit gets to see:
+changes what the cockpit gets to see:
 
 | Key | What it changes |
 |---|---|
 | `vanillabp.adapters.<id>.name-clash-avoidance` | `none` or `use-prefix`. The cockpit reports the plain identifiers either way, because it asks VanillaBP what a prefixed one was called |
-| `vanillabp.adapters.<id>.fetch-variables` | `derived` asks the engine for the variables the `@WorkflowTask` methods need, `all` for everything the instance holds. A `@TaskParam` of a details provider is filled only by what the subscription asked for |
 
 `by-adapter`, the platform's default, is refused at startup by the adapter itself, because the
 Process-Engine-API has no tenants to keep workflow modules apart with. Choose `none` or
