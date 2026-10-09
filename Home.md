@@ -150,6 +150,14 @@ the same engine. A subscription matches a task by its form reference, so a task 
 still be handed to your application where it shows the same form as one of your tasks. The cockpit
 passes it over as well.
 
+A user task of a process which a call activity starts arrives with the variables of that process
+instance. It is reported only where they carry the id of your workflow aggregate, under the name of
+its `@Id` attribute. Neither this adapter nor the Process-Engine-API adapter passes that variable on to
+a called process. The engine behind the API decides. Camunda 8 copies the caller's variables into a
+called process unless the call activity says `propagateAllParentVariables="false"`. Camunda 7 copies
+nothing unless the model says so, with `camunda:in variables="all"` or with a `camunda:in` for that
+variable. A task delivered without the id is dropped, and only a DEBUG line says so.
+
 What happens to a delivery: the task is turned into the identifiers the cockpit addresses it by, your
 `@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
 the finished report goes into one outbox entry. The dispatcher later sends what that entry holds.
