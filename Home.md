@@ -158,6 +158,20 @@ called process unless the call activity says `propagateAllParentVariables="false
 nothing unless the model says so, with `camunda:in variables="all"` or with a `camunda:in` for that
 variable. A task delivered without the id is dropped, and only a DEBUG line says so.
 
+Which business case such a task belongs to depends on the workflow aggregate of the called process:
+
+- **It shares the aggregate of the process which called it.** The task belongs to the caller's case. The
+  Process-Engine-API names only the instance the task sits in and nothing above it. So the cockpit takes
+  the case from what VanillaBP wrote down when it started the workflow of that aggregate. Where the
+  task's instance is another one, the task sits in a called process, and the case is the one VanillaBP
+  started. Where the first task of a case sits in the called process, the case appears with it, under
+  the process of the caller.
+- **It has a workflow aggregate of its own.** It is a case of its own, under the instance it sits in.
+
+VanillaBP decides which processes share an aggregate, by the `@WorkflowService` classes which declare
+them. Where the engine names no process instance in the delivery, or VanillaBP wrote no start of the
+workflow down, nothing can tell the two apart, and the task stays under the instance it sits in.
+
 What happens to a delivery: the task is turned into the identifiers the cockpit addresses it by, your
 `@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
 the finished report goes into one outbox entry. The dispatcher later sends what that entry holds.
