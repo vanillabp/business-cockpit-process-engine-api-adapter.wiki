@@ -172,6 +172,15 @@ VanillaBP decides which processes share an aggregate, by the `@WorkflowService` 
 them. Where the engine names no process instance in the delivery, or VanillaBP wrote no start of the
 workflow down, nothing can tell the two apart, and the task stays under the instance it sits in.
 
+The Process-Engine-API promises that the id an engine answers a start with is the process instance the
+tasks of that workflow name. The cockpit relies on it. Where a user task names another instance than
+the one VanillaBP started, and the task is not part of a called process, the log says so in a WARN
+line, once per instance. The case then appears under the instance the task names. A change you report
+while the case has no open user task goes out under the id of the start, which the cockpit does not
+know. Tell the people who maintain the engine adapter. An engine which names no instance in its tasks
+at all gets no warning: its cases appear under the id of your workflow aggregate, and a change reaches
+them while a user task is open.
+
 What happens to a delivery: the task is turned into the identifiers the cockpit addresses it by, your
 `@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
 the finished report goes into one outbox entry. The dispatcher later sends what that entry holds.
