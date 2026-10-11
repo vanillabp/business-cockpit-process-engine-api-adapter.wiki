@@ -106,8 +106,8 @@ calls `io.vanillabp.pea.observation.PeaUserTaskObserver` for every task it is ha
 engine withdraws, and this adapter contributes a bean of that type. **Your application does nothing
 for this.** Add the artifact, configure the cockpit for your workflow module, and the user tasks appear.
 
-Every delivery of a process you claim is passed on, including one no `@WorkflowTask` method of yours
-claims: a task list shows a user task whether or not your code reacts to it.
+Every delivery of a process you claim is passed on, even one which no `@WorkflowTask` method of yours
+claims. A task list shows a user task whether or not your code reacts to it.
 
 Such a task needs one line in your configuration, though. VanillaBP ends the start when a user task of
 a process you claim has no `@WorkflowTask` method, unless you say that something else works on it. A
@@ -145,10 +145,10 @@ vanillabp:
 ```
 
 Such a process is deployed with its file and left alone. The VanillaBP adapter does not subscribe for
-its tasks, and the cockpit reports none of them. The same holds for a process somebody else deployed to
-the same engine. A subscription matches a task by its form reference, so a task of such a process can
-still be handed to your application where it shows the same form as one of your tasks. The cockpit
-passes it over as well.
+its tasks, and the cockpit reports none of them. The same holds for a process somebody else deployed
+to the same engine. A subscription matches a task by its form reference. So a task of such a process
+can still reach your application where it shows the same form as one of your tasks. The cockpit skips
+that task as well.
 
 A user task of a process which a call activity starts arrives with the variables of that process
 instance. It is reported only where they carry the id of your workflow aggregate, under the name of
@@ -169,21 +169,23 @@ Which business case such a task belongs to depends on the workflow aggregate of 
 - **It has a workflow aggregate of its own.** It is a case of its own, under the instance it sits in.
 
 VanillaBP decides which processes share an aggregate, by the `@WorkflowService` classes which declare
-them. Where the engine names no process instance in the delivery, or VanillaBP wrote no start of the
-workflow down, nothing can tell the two apart, and the task stays under the instance it sits in.
+them. The engine may name no process instance in the delivery, or VanillaBP may have written down no
+start of the workflow. Then nothing can tell the two apart, and the task stays under the instance it
+sits in.
 
-The Process-Engine-API promises that the id an engine answers a start with is the process instance the
-tasks of that workflow name. The cockpit relies on it. Where a user task names another instance than
-the one VanillaBP started, and the task is not part of a called process, the log says so in a WARN
-line, once per instance. The case then appears under the instance the task names. A change you report
-while the case has no open user task goes out under the id of the start, which the cockpit does not
-know. Tell the people who maintain the engine adapter. An engine which names no instance in its tasks
-at all gets no warning: its cases appear under the id of your workflow aggregate, and a change reaches
-them while a user task is open.
+The Process-Engine-API makes a promise: when an engine starts a workflow, it answers with an id, and
+that id is the process instance which the tasks of that workflow name. The cockpit relies on it. Where
+a user task names another instance than the one VanillaBP started, and the task is not part of a
+called process, the log says so in a WARN line, once per instance. The case then appears under the
+instance the task names. A change you report while the case has no open user task goes out under the
+id of the start, and the cockpit does not know that id. Tell the people who maintain the engine
+adapter. An engine which names no instance in its tasks at all gets no warning. Its cases appear under
+the id of your workflow aggregate, and a change reaches them while a user task is open.
 
-What happens to a delivery: the task is turned into the identifiers the cockpit addresses it by, your
-`@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit shows, and
-the finished report goes into one outbox entry. The dispatcher later sends what that entry holds.
+What happens to a delivery: the adapter turns the task into the identifiers the cockpit addresses it
+by. Your `@UserTaskDetailsProvider` method runs on the workflow aggregate and decides what the cockpit
+shows. The finished report goes into one outbox entry, and the dispatcher later sends what that entry
+holds.
 
 ```mermaid
 sequenceDiagram
@@ -202,18 +204,18 @@ sequenceDiagram
     D->>C: what the entry holds
 ```
 
-So the report says what the task looked like when the engine handed it over, and a restart before the
+So the report says what the task looked like when the engine handed it over. A restart before the
 entry is sent takes nothing from it. What arrived with the delivery is kept in memory on the node which
-got it, and it is read right there. Every other BPMS can be asked again later; this one cannot be asked
-at all, which is why a node which starts fresh can say nothing about a task it did not see delivered.
+got it, and it is read right there. Every other BPMS can be asked again later. This one cannot be asked
+at all, so a node which starts fresh can say nothing about a task it did not see delivered.
 
-Your details provider runs on the engine's delivery thread, and an error in it is not passed over. The
+Your details provider runs on the engine's delivery thread, and an error in it is not ignored. The
 adapter writes the error to its log and reports the delivery to the engine as failed. Your application
-still hears about the task: the adapter calls your `@WorkflowTask` method before it lets the failure out,
-and VanillaBP knows a repeated delivery by its task id, so that method runs once per task.
+still hears about the task: the adapter calls your `@WorkflowTask` method before it lets the failure
+out. VanillaBP knows a repeated delivery by its task id, so that method runs once per task.
 
-What the engine does with a failed delivery is the engine's business, and the Process-Engine-API says
-nothing about it. The reference implementation for an embedded Camunda 7 leaves the user task where it
+What the engine does with a failed delivery is up to the engine. The Process-Engine-API says nothing
+about it. The reference implementation for an embedded Camunda 7 leaves the user task where it
 is, raises no incident, and offers the task to the adapter again on its next pull. So the report arrives
 as soon as the provider works, and until then the error keeps coming back into your log.
 
@@ -223,12 +225,12 @@ that meant for the business may still be a rejection which a BPMN error event pi
 the engine taking the task away without finishing it, say through a boundary event, and the task becomes
 pointless.
 
-A completion is asked for after your transaction committed, by a worker of VanillaBP's outbox, so your
-call returns before the provider runs and a failure never reaches your code. The outbox brings the entry
+A worker of VanillaBP's outbox asks for a completion after your transaction committed. So your call
+returns before the provider runs, and a failure never reaches your code. The outbox brings the entry
 back. An embedded engine takes part in the transaction that worker opens, so the completion rolls back
 with the failed report and the next attempt reports the end once the provider works. An engine which
-keeps the completion answers the next attempt with "this task is gone", VanillaBP writes one warning and
-drops the entry, and the report of that end is lost.
+keeps the completion answers the next attempt with "this task is gone". VanillaBP then writes one
+warning and drops the entry, and the report of that end is lost.
 
 A cancelation is reported once. The engine has forgotten the task by the time your provider runs, so a
 failure there costs the report for good and the cockpit keeps showing the task as open. Write a details
@@ -250,15 +252,15 @@ What it cannot do follows from what the Process-Engine-API is: a delivery API, n
 |---|---|
 | A business case appears when it starts | It appears with the first user task delivered for it; a workflow without user tasks never appears |
 | A finished case leaves the cockpit's list of open cases | It does not: nothing reports the end of a workflow |
-| A cancelation is distinguishable from a completion | Only where the engine names a reason, and the reason names the API which noticed the end: the reference engine adapter says `delete` for a task somebody completed in a task list, so the cockpit shows that task as cancelled |
-| A broken details provider is noticed | The delivery fails, the adapter logs the error, and the engine offers the task again until the provider works; a completion comes back with its outbox entry, and a cancelation is reported once, so that report is gone |
-| A restart does not lose anything | Reports written before the restart are complete; after it, the node can say nothing about those tasks, so their end is never reported and `getUserTask` answers nothing |
+| A cancelation is distinguishable from a completion | Only where the engine names a reason, and the reason names the API which noticed the end. The reference engine adapter says `delete` for a task somebody completed in a task list, so the cockpit shows that task as cancelled |
+| A broken details provider is noticed | The delivery fails, the adapter logs the error, and the engine offers the task again until the provider works. A completion comes back with its outbox entry. A cancelation is reported once, so that report is gone |
+| A restart does not lose anything | Reports written before the restart are complete. After it, the node can say nothing about those tasks, so their end is never reported and `getUserTask` answers nothing |
 | A business case is created in the cockpit once | Once, until so many newer cases passed through the node that this one was pushed out of its memory |
 | `aggregateChanged` updates every case of the aggregate | It updates a case while one of its user tasks is open, and a case whose workflow VanillaBP started, also between two user tasks. A task this node was given is enough. For a task only VanillaBP's delivery log knows, and for a case between two tasks, the version has to be known: VanillaBP wrote it down with the task or with the start of the workflow, or this node still holds a delivery of that workflow. Otherwise the log says why, once per case |
 | `getUserTask` reads a task from the engine | It reads what the delivery said, and answers nothing once the task is gone |
 | A `@TaskParam` of a details provider is filled | It is, whether or not a `@WorkflowTask` method reads the same variable. The engine adapter asks the engine for what your details providers read as well ([what a subscription asks for](https://github.com/vanillabp/process-engine-api-adapter/wiki/Configuration#what-a-subscription-asks-for)) |
 | Two Process-Engine-API engines can be migrated between | Not yet: the adapter allows one adapter id of this type |
-| A business case shows the same version as its user tasks | While this node still holds a delivery of that case, or VanillaBP wrote down the version with an open user task of it or with the start of its workflow; otherwise the case shows what this release of your application deployed instead of the engine's version tag |
+| A business case shows the same version as its user tasks | While this node still holds a delivery of that case, or VanillaBP wrote down the version with an open user task of it or with the start of its workflow. Otherwise the case shows what this release of your application deployed instead of the engine's version tag |
 | A details provider named for a version runs for that version | Only where the engine fills a version tag and your method names that tag; every other version specification matches nothing, and nothing says so |
 
 ### Which version this engine reports, and what a details provider may do with it

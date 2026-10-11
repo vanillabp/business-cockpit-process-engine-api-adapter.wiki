@@ -89,11 +89,11 @@ about.
 | `bpmn-description-language` | The language the names in the BPMN files are written in; mandatory without templates |
 | `group-hierarchy.<group>` | Which groups a group stands for, written as a list |
 | `template-path` | The segment this module contributes to the template lookup path |
-| `initiator-source` | Who answers the initiator of this module's reports: `by-application` where a details provider of yours sets it, `system` where the module knows no action a user causes. It has no default, and a reporting module which answers nowhere does not start |
+| `initiator-source` | Who answers the initiator of this module's reports: `by-application` where a details provider of yours sets it, `system` where the module knows no action a user causes. It has no default. A reporting module which sets it at no level does not start |
 
-A gap is reported at startup, and every gap of these keys is reported in one boot. Each line names
-the key which fixes it. [The one key of this half](#the-one-key-of-this-half) is read afterwards, so
-a boot which ends on the keys above does not report that one yet. A workflow module which writes
+A gap is reported at startup, and one boot reports every gap of these keys. Each line names the key
+which fixes it. [The one key of this half](#the-one-key-of-this-half) is read later. So a boot which
+ends on the keys above does not report that key yet. A workflow module which writes
 none of these keys reports nothing to the cockpit, and the log says so while the application starts.
 
 Four of these mean something for a single workflow as well, and one of them for a single user task.
@@ -134,8 +134,8 @@ Spring Boot, like every other key nothing declares. A value which is not a posit
 boot on either platform, naming the key.
 
 Why a node has to remember anything: every other BPMS can read the state of a task from its engine
-whenever it is asked. The Process-Engine-API has no task query and no history, so what arrived with
-the delivery is all there is, and it is kept until the task is gone. The report of a delivery is
+whenever it is asked. The Process-Engine-API has no task query and no history. So what arrived with
+the delivery is all there is, and the node keeps it until the task is gone. The report of a delivery is
 built right away, so no report waits on this memory. The questions which come later do: how a task
 ended, which tasks of a case are open, and what `getUserTask` shows. A node which starts fresh
 answers none of them.
