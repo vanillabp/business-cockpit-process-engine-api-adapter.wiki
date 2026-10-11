@@ -273,6 +273,13 @@ writes into the meta map of a delivered task, and an engine writes it where it k
 carries the tag of its own process, or it carries nothing, and the business case it appears with carries
 the same.
 
+A task of a called process carries the tag of the called process, because the engine tags the delivery
+with the model the task belongs to.
+
+On Camunda 7 and Camunda 8 the start ends where a user task has providers and none of them covers the
+version the BPMS gave the deployed model. That check does not run here. This adapter reports no deployed
+version, so there is nothing to hold the providers against while your application starts.
+
 That leaves one way of writing a version which works here, the tag itself:
 
 ```java
