@@ -21,9 +21,9 @@ application which comes from one of the other two engines brings its configurati
 
 ```
 vanillabp.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.workflows.<process>.cockpit.<key>
-vanillabp.workflow-modules.<moduleId>.workflows.<process>.user-tasks.<task>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.cockpit.<key>
+vanillabp.workflow-modules.<workflow-module-id>.workflows.<bpmn-process-id>.user-tasks.<task-definition>.cockpit.<key>
 ```
 
 The most specific value wins per key. What a user task says beats what its workflow says, and what a
@@ -35,7 +35,7 @@ on both platforms. On Quarkus that binding is also what lets the application sta
 below `vanillabp` which nothing declares ends the startup there. A misspelled key ends the Quarkus
 build with a message naming it and the key it was nearest to, and a key of version 1 which is gone
 ends the build with what became of that key. Spring Boot ignores both. A workflow module's own
-defaults file (`<moduleId>.yaml` next to its BPMN files) carries these keys as well, below
+defaults file (`<workflow-module-id>.yaml` next to its BPMN files) carries these keys as well, below
 everything the application itself writes.
 
 ## Where the reports go
@@ -77,7 +77,7 @@ logger `io.vanillabp.cockpit.bpms.api.v1_1.BpmsApi` to `DEBUG` to see what is se
 
 ## What a workflow module tells the cockpit
 
-These stand below `vanillabp.workflow-modules.<moduleId>.cockpit`, because that is what they are
+These stand below `vanillabp.workflow-modules.<workflow-module-id>.cockpit`, because that is what they are
 about.
 
 | Key | What it is |
@@ -151,7 +151,7 @@ changes what the cockpit gets to see:
 
 | Key | What it changes |
 |---|---|
-| `vanillabp.adapters.<id>.name-clash-avoidance` | `none` or `use-prefix`. The cockpit reports the plain identifiers either way, because it asks VanillaBP what a prefixed one was called |
+| `vanillabp.adapters.<adapter-id>.name-clash-avoidance` | `none` or `use-prefix`. The cockpit reports the plain identifiers either way, because it asks VanillaBP what a prefixed one was called |
 
 `by-adapter`, the platform's default, is refused at startup by the adapter itself, because the
 Process-Engine-API has no tenants to keep workflow modules apart with. Choose `none` or
