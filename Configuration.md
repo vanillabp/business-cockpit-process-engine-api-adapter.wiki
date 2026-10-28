@@ -132,9 +132,9 @@ by every workflow module, so a value per module would promise a division which d
 is no such key below a workflow module. One written there ends the boot on both platforms. A value which
 is not a positive number ends the boot on either platform, naming the key.
 
-On Spring Boot your IDE knows this key: the jar of this half describes it, so the IDE offers it in
-`application.yaml` with its default and what it does. The other keys on this page belong to the
-cockpit's shared part, and its jar does not describe them yet.
+On Spring Boot your IDE knows this key and the others on this page. The cockpit's shared jar, which
+comes with this adapter, describes them, so the IDE offers them in `application.yaml` with their
+defaults and what they do.
 
 Why a node has to remember anything: every other BPMS can read the state of a task from its engine
 whenever it is asked. The Process-Engine-API has no task query and no history. So what arrived with
