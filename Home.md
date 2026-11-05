@@ -312,7 +312,7 @@ application may also run on Camunda 7 or Camunda 8, where a version is a counted
 works, so a method written for those two is right there and dead here.
 
 Each of these has an entry in `GAPS.md` of
-[this adapter's repository](https://github.com/vanillabp/businesscockpit-process-engine-api-adapter),
+[this adapter's repository](https://github.com/vanillabp/business-cockpit-process-engine-api-adapter),
 with what the API offers today and what would close it. That file is the basis of the conversation with
 the Process-Engine-API team, and it is the honest answer to "why does my cockpit not show this": the
 cockpit asks a question this engine API cannot answer yet.
