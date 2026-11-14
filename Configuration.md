@@ -125,16 +125,30 @@ vanillabp:
 
 | Key | Default | What it is |
 |---|---|---|
-| `process-engine-api.remembered-user-tasks` | `1000` | How many delivered user tasks one node keeps in memory |
+| `vanillabp.adapters.<adapter-id>.cockpit.remembered-user-tasks` | `1000` | How many delivered user tasks of this engine one node keeps in memory |
 
-It stands below `vanillabp.cockpit` and nowhere else. What it sizes is one memory per node, shared
-by every workflow module, so a value per module would promise a division which does not exist. There
-is no such key below a workflow module. One written there ends the boot on both platforms. A value which
-is not a positive number ends the boot on either platform, naming the key.
+It stands below the adapter id of the Process-Engine-API adapter and nowhere else:
 
-On Spring Boot your IDE knows this key and the others on this page. The cockpit's shared jar, which
-comes with this adapter, describes them, so the IDE offers them in `application.yaml` with their
-defaults and what they do.
+```yaml
+vanillabp:
+  adapters:
+    pea:
+      type: process-engine-api
+      cockpit:
+        remembered-user-tasks: 5000
+```
+
+Each adapter id is an engine of its own, and each one gets a memory of its own. The memory is shared
+by every workflow module of that engine, so a value per module would promise a division which does
+not exist. The key written below a workflow module, a workflow or a task ends the start on both
+platforms, and the message names the key to write instead. A value which is not a positive number
+ends the start as well, naming the key.
+
+A snapshot of version 2 read this key as `vanillabp.cockpit.process-engine-api.remembered-user-tasks`.
+That place ends the start now, and the message names the new one.
+
+Your IDE does not offer this key. The configuration metadata of Spring Boot has no way to describe a
+key below an adapter id, whose name the application chooses.
 
 Why a node has to remember anything: every other BPMS can read the state of a task from its engine
 whenever it is asked. The Process-Engine-API has no task query and no history. So what arrived with
