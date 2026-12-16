@@ -35,6 +35,11 @@ Your application already runs on VanillaBP 2 with the Process-Engine-API adapter
 outbox store. Everything the cockpit observes is written into that store first and sent afterwards, so
 nothing is lost when the cockpit server is down.
 
+Import the BOM of your platform (Spring Boot or Quarkus) first, then `io.vanillabp:vanillabp-bom` and
+`io.vanillabp.businesscockpit:business-cockpit-bom`, as [Taking versions](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#taking-versions-the-platform-bom-first)
+in the VanillaBP wiki explains. The cockpit adapter is not part of these BOMs, so its dependency below keeps a
+version of its own.
+
 ### Spring Boot
 
 One dependency; it pulls in the platform-neutral half of the cockpit adapter:
